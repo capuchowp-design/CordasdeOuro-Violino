@@ -17,9 +17,21 @@
 <!-- Favicon -->
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<script>
+/* Modo leve (padrao Piano/Violino): automatico em aparelho fraco, botao ⚡ ou ?lite=1 */
+window.LITE=(function(){try{
+  var q=new URLSearchParams(location.search).get('lite');
+  if(q==='1')return true; if(q==='0')return false;
+  var saved=localStorage.getItem('cordas-violino-lite');
+  if(saved==='1')return true; if(saved==='0')return false;
+  return (navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+}catch(e){return false;}})();
+if(window.LITE)document.documentElement.classList.add('lite');
+</script>
 <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700;800&display=swap');
+html.lite *,html.lite *::before,html.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important}
 
 :root {
   --bg-app:        #06060f;
@@ -554,6 +566,8 @@ body.light .toast{color:#a07800;border-color:rgba(160,120,0,0.3);}
       <button class="btn btn-neck" id="neckBtn" onclick="toggleNeckView()" title="Braço do Violino">🎻 Braço</button>
 
       <button class="btn btn-theme" id="globalThemeBtn" onclick="toggleGlobalTheme()" title="Modo Claro/Escuro">🌙</button>
+      <button class="btn btn-theme" id="liteBtn" title="Modo leve (celular fraco)">⚡</button>
+      <button class="btn btn-secondary" id="offlineBtn" title="Baixar audios para usar offline: os 6 instrumentos (cerca de 16 MB)">⬇ Baixar áudios offline</button>
       <button class="btn btn-secondary" onclick="document.getElementById('midiFileInput').click()">📁 MIDI</button>
       <input type="file" id="midiFileInput" accept=".mid,.midi">
       <button class="btn btn-secondary" onclick="exportMIDI()">💾</button>
@@ -941,11 +955,11 @@ function fretToFinger(fret) {
 // ================================================================
 function resize() {
   const r = canvas.parentElement;
-  canvas.width = r.clientWidth * devicePixelRatio;
-  canvas.height = r.clientHeight * devicePixelRatio;
+  canvas.width = r.clientWidth * (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
+  canvas.height = r.clientHeight * (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
   canvas.style.width = r.clientWidth + 'px';
   canvas.style.height = r.clientHeight + 'px';
-  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.setTransform((window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio), 0, 0, (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio), 0, 0);
   resizeNeckCanvas();
 }
 
@@ -954,8 +968,8 @@ function resizeNeckCanvas() {
   if (!nc) return;
   const r = nc.parentElement;
   if (!r) return;
-  nc.width = r.clientWidth * devicePixelRatio;
-  nc.height = r.clientHeight * devicePixelRatio;
+  nc.width = r.clientWidth * (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
+  nc.height = r.clientHeight * (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
   nc.style.width = r.clientWidth + 'px';
   nc.style.height = r.clientHeight + 'px';
 }
@@ -990,8 +1004,8 @@ function totalDur() { return notes.length ? notes[notes.length - 1].time + LAST_
 // GUITAR HERO
 // ================================================================
 function drawGuitarHero() {
-  const W = canvas.width / devicePixelRatio;
-  const H = canvas.height / devicePixelRatio;
+  const W = canvas.width / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
+  const H = canvas.height / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
   const isLight = document.body.classList.contains('light');
   drawGhPerspective(ctx, W, H, isLight, curTime, notes, glows, ghPerspective, true, null, 'bottom');
 
@@ -1007,7 +1021,7 @@ function drawGuitarHero() {
     ctx.font = `900 ${28 - (1 - a.life) * 8}px 'Orbitron', monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = a.color;
-    ctx.shadowColor = a.color; ctx.shadowBlur = 20;
+    ctx.shadowColor = a.color; ctx.shadowBlur = window.LITE?0:(20);
     ctx.fillText(a.text, a.x, a.y - (1 - a.life) * 30);
     ctx.shadowBlur = 0;
   }
@@ -1029,7 +1043,7 @@ function drawGuitarHero() {
     trailGrad.addColorStop(0, `${col.main}${Math.round(gi * 220).toString(16).padStart(2,'0')}`);
     trailGrad.addColorStop(0.5, `${col.glow}${Math.round(gi * 100).toString(16).padStart(2,'0')}`);
     trailGrad.addColorStop(1, `${col.main}00`);
-    ctx.shadowColor = col.glow; ctx.shadowBlur = 18 * gi;
+    ctx.shadowColor = col.glow; ctx.shadowBlur = window.LITE?0:(18 * gi);
     ctx.fillStyle = trailGrad;
     ctx.beginPath();
     ctx.moveTo(cx - trailW / 2, cy);
@@ -1047,7 +1061,7 @@ function drawGuitarHero() {
       const pr = (2 + k * 0.6) * gi;
       ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.fillStyle = `${col.glow}${Math.round(gi * 180).toString(16).padStart(2,'0')}`;
-      ctx.shadowColor = col.glow; ctx.shadowBlur = 12 * gi;
+      ctx.shadowColor = col.glow; ctx.shadowBlur = window.LITE?0:(12 * gi);
       ctx.fill();
     }
 
@@ -1145,7 +1159,7 @@ function drawGhPerspective(drawCtx, W, H, isLight, currentTime, allNotes, allGlo
     }
 
     const bx = geo.noteX(s, geo.HIT_ZONE_Y), by = geo.HIT_ZONE_Y + 22;
-    drawCtx.shadowColor = col.glow; drawCtx.shadowBlur = 20;
+    drawCtx.shadowColor = col.glow; drawCtx.shadowBlur = window.LITE?0:(20);
     drawCtx.beginPath(); drawCtx.arc(bx, by, 24, 0, Math.PI * 2);
     drawCtx.strokeStyle = col.main; drawCtx.lineWidth = 3; drawCtx.stroke();
     const isActive = allGlows.some(g => allNotes[g.idx] && allNotes[g.idx].string === s && g.intensity > 0.3);
@@ -1192,7 +1206,7 @@ function drawGhPerspective(drawCtx, W, H, isLight, currentTime, allNotes, allGlo
         tailGrad.addColorStop(0, col.main + 'cc'); tailGrad.addColorStop(1, col.main + '00');
         drawCtx.fillStyle = tailGrad; drawCtx.fillRect(cx - r * 0.35, y - tailLen, r * 0.7, tailLen);
       }
-      drawCtx.shadowColor = col.glow; drawCtx.shadowBlur = 20 + gi * 20;
+      drawCtx.shadowColor = col.glow; drawCtx.shadowBlur = window.LITE?0:(20 + gi * 20);
       const noteGrad = drawCtx.createRadialGradient(cx - r * 0.3, y - r * 0.3, 0, cx, y, r);
       if (gi > 0.3) { noteGrad.addColorStop(0, '#ffffff'); noteGrad.addColorStop(0.4, col.glow); noteGrad.addColorStop(1, col.main); }
       else { noteGrad.addColorStop(0, '#ffffff'); noteGrad.addColorStop(0.35, col.main); noteGrad.addColorStop(1, col.dark); }
@@ -1203,7 +1217,7 @@ function drawGhPerspective(drawCtx, W, H, isLight, currentTime, allNotes, allGlo
         const fontSize = Math.max(9, 18 * perspScale);
         const noteText = midiToNoteName(fretMidi(n.string, n.fret));
         drawCtx.font = `900 ${fontSize}px 'Orbitron', monospace`; drawCtx.textAlign = 'center'; drawCtx.textBaseline = 'middle';
-        drawCtx.shadowColor = 'rgba(0,0,0,0.9)'; drawCtx.shadowBlur = 4;
+        drawCtx.shadowColor = 'rgba(0,0,0,0.9)'; drawCtx.shadowBlur = window.LITE?0:(4);
         drawCtx.strokeStyle = gi > 0.3 ? 'rgba(0,0,0,0.8)' : 'rgba(0,0,0,0.7)';
         drawCtx.lineWidth = Math.max(1, fontSize * 0.28); drawCtx.strokeText(noteText, cx, y);
         const textAlpha = Math.min(1, 0.5 + perspScale * 0.7);
@@ -1228,7 +1242,7 @@ function drawGhPerspective(drawCtx, W, H, isLight, currentTime, allNotes, allGlo
       const fingerText = pos.fingerText;
 
       if (isActive) {
-        drawCtx.shadowColor = col.glow; drawCtx.shadowBlur = 25;
+        drawCtx.shadowColor = col.glow; drawCtx.shadowBlur = window.LITE?0:(25);
         const noteGrad = drawCtx.createRadialGradient(cx - r * 0.3, y - r * 0.3, 0, cx, y, r);
         noteGrad.addColorStop(0, '#ffffff'); noteGrad.addColorStop(0.3, col.glow); noteGrad.addColorStop(0.7, col.main); noteGrad.addColorStop(1, col.dark);
         drawCtx.beginPath(); drawCtx.arc(cx, y, r, 0, Math.PI * 2); drawCtx.fillStyle = noteGrad; drawCtx.fill();
@@ -1237,7 +1251,7 @@ function drawGhPerspective(drawCtx, W, H, isLight, currentTime, allNotes, allGlo
         const fontSize = Math.max(14, 22 * perspScale);
         drawCtx.font = `900 ${fontSize}px 'Orbitron', monospace`;
         drawCtx.textAlign = 'center'; drawCtx.textBaseline = 'middle';
-        drawCtx.shadowColor = 'rgba(0,0,0,0.8)'; drawCtx.shadowBlur = 4;
+        drawCtx.shadowColor = 'rgba(0,0,0,0.8)'; drawCtx.shadowBlur = window.LITE?0:(4);
         drawCtx.strokeStyle = 'rgba(0,0,0,0.7)'; drawCtx.lineWidth = Math.max(1.5, fontSize * 0.25);
         drawCtx.strokeText(fingerText, cx, y);
         drawCtx.fillStyle = '#000'; drawCtx.fillText(fingerText, cx, y);
@@ -1269,7 +1283,7 @@ function drawGhPerspective(drawCtx, W, H, isLight, currentTime, allNotes, allGlo
       drawCtx.font = `900 16px 'Orbitron', monospace`;
       drawCtx.textAlign = 'center'; drawCtx.textBaseline = 'bottom';
       drawCtx.fillStyle = col.main;
-      drawCtx.shadowColor = col.glow; drawCtx.shadowBlur = 10;
+      drawCtx.shadowColor = col.glow; drawCtx.shadowBlur = window.LITE?0:(10);
       drawCtx.fillText(SNAMES[s], x, y);
       drawCtx.shadowBlur = 0;
     } else if (stringLabelPos === 'bottom') {
@@ -1332,7 +1346,7 @@ function drawGhGridPerspective(drawCtx, W, H, isLight) {
 // MODO CLÁSSICO
 // ================================================================
 function drawClassic() {
-  const W = canvas.width / devicePixelRatio, H = canvas.height / devicePixelRatio;
+  const W = canvas.width / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio), H = canvas.height / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
   const isSm = W < 500;
   const pad = { t: isSm?10:15, r: isSm?8:40, b: isSm?8:10, l: isSm?28:42 };
   const tw = W - pad.l - pad.r, th = H - pad.t - pad.b;
@@ -1403,7 +1417,7 @@ function drawClassic() {
       ctx.strokeStyle='rgba(0,0,0,0.85)'; ctx.lineWidth=Math.max(2.5, ftSize*0.22);
       ctx.strokeText(noteNameText,sx,y);
       ctx.fillStyle = gi>0.4 ? '#000' : (gi>0.1 ? '#fff' : SCOLS[note.string]);
-      ctx.shadowColor = SCOLS[note.string]; ctx.shadowBlur = gi>0.1 ? 10 : 4;
+      ctx.shadowColor = SCOLS[note.string]; ctx.shadowBlur = window.LITE?0:(gi>0.1 ? 10 : 4);
       ctx.fillText(noteNameText,sx,y); ctx.shadowBlur=0;
     }
   }
@@ -1423,7 +1437,7 @@ function draw() {
 // ================================================================
 // ATUALIZAÇÃO
 // ================================================================
-function spawnHitParticles(x, y, col) {
+function spawnHitParticles(x, y, col) { if(window.LITE) return;
   for (let i = 0; i < 14; i++) {
     const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.5;
     const speed = 60 + Math.random() * 100;
@@ -1450,10 +1464,10 @@ function update(dt) {
     playNote(fretMidi(n.string, n.fret), n.string, sustainDur, vol);
     glows.push({ idx: curIdx, intensity: 1.0, dur: sustainDur, elapsed: 0 });
     if (ghMode) {
-      const W = canvas.width / devicePixelRatio;
+      const W = canvas.width / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
       const PAD_L = 20, PAD_R = 20;
       const cxHit = PAD_L + n.string * ((W - PAD_L - PAD_R) / NUM_STRINGS) + (W - PAD_L - PAD_R) / (NUM_STRINGS * 2);
-      const HIT_ZONE_Y = canvas.height / devicePixelRatio - 120;
+      const HIT_ZONE_Y = canvas.height / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio) - 120;
       spawnHitParticles(cxHit, HIT_ZONE_Y, GH_COLORS[n.string].glow);
     }
     curIdx++;
@@ -1490,7 +1504,7 @@ function update(dt) {
   }
   if (curIdx >= notes.length && curTime > tMax) {
     if (looping) {
-      const H2 = canvas.height / devicePixelRatio; const HIT_ZONE_Y2 = H2 - 80;
+      const H2 = canvas.height / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio); const HIT_ZONE_Y2 = H2 - 80;
       const NOTE_SPEED2 = 200 * ghSpeed * spacing; ghLeadIn = HIT_ZONE_Y2 / NOTE_SPEED2;
       curTime = -ghLeadIn; curIdx = 0; glows = []; ghParticles = []; ghHitAnims = []; lastNoteGlow = null;
       ghCombo = 0; ghStreak = 0;
@@ -1501,7 +1515,9 @@ function update(dt) {
 
 function updateGhHUD() { /* score/combo removidos */ }
 
+let _liteFrame=0;
 function loop(ts) {
+  if(window.LITE&&(++_liteFrame%2)){ animId=requestAnimationFrame(loop); return; }
   if (!lastTS) lastTS = ts;
   const dt = Math.min((ts - lastTS) / 1000, 0.1);
   lastTS = ts;
@@ -1591,7 +1607,7 @@ function togglePlay() {
   if (playing) { playing = false; document.getElementById('playBtn').textContent = '▶'; return; }
   if (curTime >= totalDur()) { curTime = 0; curIdx = 0; glows = []; ghParticles = []; ghHitAnims = []; ghCombo = 0; ghStreak = 0; ghScore = 0; updateGhHUD(); }
   if (curTime <= 0) {
-    const H = canvas.height / devicePixelRatio; const HIT_ZONE_Y = H - 120;
+    const H = canvas.height / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio); const HIT_ZONE_Y = H - 120;
     const NOTE_SPEED = 200 * ghSpeed * spacing; ghLeadIn = HIT_ZONE_Y / NOTE_SPEED;
     curTime = -ghLeadIn; curIdx = 0;
   }
@@ -1892,10 +1908,10 @@ function drawNeckCanvas() {
   const nc = document.getElementById('neckCanvas');
   if (!nc) return;
   const drawCtx = nc.getContext('2d');
-  const W = nc.width / devicePixelRatio;
-  const H = nc.height / devicePixelRatio;
+  const W = nc.width / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
+  const H = nc.height / (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio);
   if (W < 10 || H < 10) return;
-  drawCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  drawCtx.setTransform((window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio), 0, 0, (window.LITE?Math.min(devicePixelRatio,1.5):devicePixelRatio), 0, 0);
   drawCtx.clearRect(0, 0, W, H);
 
   const isLight = document.body.classList.contains('light');
@@ -2030,7 +2046,7 @@ function drawNeckCanvas() {
     drawCtx.textBaseline = 'bottom';
     drawCtx.fillStyle = col.main;
     drawCtx.shadowColor = col.glow;
-    drawCtx.shadowBlur = 8;
+    drawCtx.shadowBlur = window.LITE?0:(8);
     drawCtx.fillText(SNAMES[s], x, TOP_MARGIN - 5);
     drawCtx.shadowBlur = 0;
   }
@@ -2061,7 +2077,7 @@ function drawNeckCanvas() {
     if (isActive) {
       // Active open string - same glow effect as fretted notes
       drawCtx.shadowColor = col.glow;
-      drawCtx.shadowBlur = 15;
+      drawCtx.shadowBlur = window.LITE?0:(15);
       
       drawCtx.beginPath();
       drawCtx.arc(cx, cy, cellW * 0.35, 0, Math.PI * 2);
@@ -2102,7 +2118,7 @@ function drawNeckCanvas() {
 
       if (isActive) {
         drawCtx.shadowColor = col.glow;
-        drawCtx.shadowBlur = 15;
+        drawCtx.shadowBlur = window.LITE?0:(15);
         
         drawCtx.beginPath();
         drawCtx.arc(cx, cy, cellW * 0.35, 0, Math.PI * 2);
@@ -2228,6 +2244,43 @@ btnInstall.addEventListener('click', async () => {
 window.addEventListener('appinstalled', () => {
   btnInstall.classList.add('hidden'); deferredInstallPrompt = null;
 });
+</script>
+
+<script>
+// Modo leve: botao ⚡ guarda a escolha e reinicia
+(function(){var b=document.getElementById('liteBtn');if(!b)return;
+  b.style.opacity=window.LITE?'1':'0.45'; b.title=window.LITE?'Modo leve ligado — tocar para desligar':'Modo leve desligado — tocar para ligar';
+  b.onclick=function(){try{localStorage.setItem('cordas-violino-lite',window.LITE?'0':'1');}catch(e){} location.reload();};})();
+// Baixar audios para usar offline: soundfonts externos (FluidR3_GM) de todos os instrumentos + player
+(function(){
+  var btn=document.getElementById('offlineBtn'); if(!btn)return;
+  var CACHE='cordasdeouro-violino-audios-v1';
+  var urls=['https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js']
+    .concat(Object.values(SOUNDFONT_MAP).filter(function(v,i,arr){return arr.indexOf(v)===i;})
+      .map(function(n){return 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/'+n+'-mp3.js';}));
+  function label(t){btn.textContent=t;}
+  async function countCached(){ if(!('caches' in window))return 0; var c=await caches.open(CACHE),n=0;
+    for(var i=0;i<urls.length;i++){ if(await c.match(urls[i]))n++; } return n; }
+  countCached().then(function(n){ if(n===urls.length)label('✓ Áudios offline ('+n+'/'+urls.length+')');
+    else if(n>0)label('⬇ Áudios: '+n+'/'+urls.length); }).catch(function(){});
+  btn.onclick=async function(){
+    if(!('caches' in window)){label('⚠ Offline indisponível aqui');return;}
+    btn.disabled=true;
+    try{ if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist(); }catch(e){}
+    var cache=await caches.open(CACHE),done=0;
+    for(var i=0;i<urls.length;i++){
+      label('⬇ Baixando áudios… '+done+'/'+urls.length);
+      try{
+        if(await cache.match(urls[i])){done++;continue;}
+        var res=await fetch(urls[i],{mode:'cors'});
+        if(!res.ok)throw new Error(res.status);
+        await cache.put(urls[i],res); done++;
+      }catch(e){}
+    }
+    btn.disabled=false;
+    label(done===urls.length?'✓ Áudios offline ('+done+'/'+urls.length+')':'⚠ Áudios: '+done+'/'+urls.length+' — tocar p/ tentar de novo');
+  };
+})();
 </script>
 </body>
 </html>
