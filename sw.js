@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cordas-v3';
+const CACHE_NAME = 'cordas-v4';
 const AUDIO_CACHE = 'cordasdeouro-violino-audios-v1'; // audios baixados: nao apagar ao atualizar
 const ASSETS = [
   './',
